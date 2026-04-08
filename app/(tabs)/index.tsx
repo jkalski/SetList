@@ -1,19 +1,47 @@
+import { useEffect } from "react";
 import {
   View,
   Text,
   ScrollView,
   Pressable,
   StyleSheet,
-  Dimensions,
 } from "react-native";
+import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
+import { ArtistThumbnail } from "@/components/ui/ArtistThumbnail";
+import { useArtistStore } from "@/store/artistStore";
+import { formatSetlistEvent, formatVenueLocation } from "@/lib/setlistfm";
 
-const { width } = Dimensions.get("window");
+function formatFollowers(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}k`;
+  return String(n);
+}
+
+const HERO_SLUG = "fred-again";
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
+  const { cache, fetchArtist } = useArtistStore();
+
+  useEffect(() => {
+    fetchArtist(HERO_SLUG);
+  }, []);
+
+  const hero = cache[HERO_SLUG];
+  const heroName = hero?.spotify?.name ?? "Fred again..";
+  const heroImageUrl = hero?.albumCovers?.[0] ?? hero?.spotify?.images?.[0]?.url ?? null;
+  const heroPopularity = hero?.spotify?.popularity ?? null;
+  const heroLastSet = hero?.setlists?.[0] ?? null;
+  const heroFollowers = hero?.spotify?.followers?.total ?? null;
+  let heroMeta = "";
+  if (heroLastSet) {
+    heroMeta = formatVenueLocation(heroLastSet);
+  } else if (heroFollowers !== null) {
+    heroMeta = `${formatFollowers(heroFollowers)} followers`;
+  }
 
   return (
     <ScrollView
@@ -44,30 +72,52 @@ export default function HomeScreen() {
 
       {/* Hero card */}
       <Pressable
-        onPress={() => router.push("/artist/fred-again")}
+        onPress={() => router.push(`/artist/${HERO_SLUG}`)}
         style={styles.heroCard}
       >
+        {/* Background image or gradient */}
+        {heroImageUrl ? (
+          <Image
+            source={{ uri: heroImageUrl }}
+            style={StyleSheet.absoluteFillObject}
+            contentFit="cover"
+          />
+        ) : (
+          <LinearGradient
+            colors={["#0d0020", "#3a0070", "#ff6ec7"]}
+            style={StyleSheet.absoluteFillObject}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+          />
+        )}
+        {/* Scrim */}
         <LinearGradient
-          colors={["#0d0020", "#3a0070", "#ff6ec7"]}
-          style={styles.heroGradient}
+          colors={["rgba(0,0,0,0.15)", "rgba(0,0,0,0.75)"]}
+          style={StyleSheet.absoluteFillObject}
           start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-        >
-          {/* Rating badge */}
-          <View style={styles.ratingBadge}>
-            <Text style={styles.ratingBig}>9.6</Text>
-            <Text style={styles.ratingSub}>avg rating</Text>
-          </View>
+          end={{ x: 0, y: 1 }}
+        />
 
-          {/* Content */}
-          <View style={styles.heroContent}>
-            <View style={styles.heroTag}>
-              <Text style={styles.heroTagText}>🎪 Coachella 2024</Text>
-            </View>
-            <Text style={styles.heroName}>FRED{"\n"}AGAIN..</Text>
-            <Text style={styles.heroMeta}>Sahara Stage · 42,819 seen</Text>
+        {/* Popularity badge */}
+        {heroPopularity !== null && (
+          <View style={styles.ratingBadge}>
+            <Text style={styles.ratingBig}>{heroPopularity}</Text>
+            <Text style={styles.ratingSub}>popularity</Text>
           </View>
-        </LinearGradient>
+        )}
+
+        {/* Content */}
+        <View style={styles.heroContent}>
+          {heroLastSet && (
+            <View style={styles.heroTag}>
+              <Text style={styles.heroTagText}>
+                🎤 {formatSetlistEvent(heroLastSet)}
+              </Text>
+            </View>
+          )}
+          <Text style={styles.heroName}>{heroName.toUpperCase()}</Text>
+          <Text style={styles.heroMeta}>{heroMeta}</Text>
+        </View>
       </Pressable>
 
       {/* Section label */}
@@ -85,18 +135,14 @@ export default function HomeScreen() {
             style={styles.trendCard}
             onPress={() => router.push(`/artist/${artist.slug}`)}
           >
-            <LinearGradient
-              colors={artist.colors}
-              style={styles.trendImg}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-            >
+            <View style={styles.trendImg}>
+              <ArtistThumbnail slug={artist.slug} colors={artist.colors} />
               {artist.badge && (
                 <View style={styles.trendBadge}>
                   <Text style={styles.trendBadgeText}>{artist.badge}</Text>
                 </View>
               )}
-            </LinearGradient>
+            </View>
             <Text style={styles.trendName}>{artist.name}</Text>
             <Text style={styles.trendSub}>{artist.meta}</Text>
           </Pressable>
@@ -352,11 +398,12 @@ const styles = StyleSheet.create({
     height: 136,
     borderRadius: 16,
     marginBottom: 9,
-    justifyContent: "flex-start",
-    alignItems: "flex-end",
-    padding: 8,
+    overflow: "hidden",
   },
   trendBadge: {
+    position: "absolute",
+    top: 8,
+    right: 8,
     backgroundColor: "#ff5c35",
     paddingHorizontal: 8,
     paddingVertical: 3,

@@ -1,10 +1,18 @@
+import { useEffect } from "react";
 import { View, Text, ScrollView, Pressable, StyleSheet } from "react-native";
+import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
+import { useArtistStore } from "@/store/artistStore";
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
+  const { cache, fetchArtist } = useArtistStore();
+
+  useEffect(() => {
+    SEEN_ARTISTS.forEach((a) => fetchArtist(a.slug));
+  }, []);
 
   return (
     <ScrollView
@@ -92,22 +100,34 @@ export default function ProfileScreen() {
 
       <Text style={styles.sectionLabel}>Artists Seen</Text>
       <View style={styles.artistGrid}>
-        {SEEN_ARTISTS.map((artist) => (
-          <Pressable
-            key={artist.id}
-            style={styles.artistPoster}
-            onPress={() => router.push(`/artist/${artist.slug}`)}
-          >
-            <LinearGradient
-              colors={artist.colors}
-              style={styles.artistPosterGradient}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
+        {SEEN_ARTISTS.map((artist) => {
+          const imageUrl = cache[artist.slug]?.spotify?.images?.[0]?.url ?? null;
+          return (
+            <Pressable
+              key={artist.id}
+              style={styles.artistPoster}
+              onPress={() => router.push(`/artist/${artist.slug}`)}
             >
-              <Text style={styles.artistPosterName}>{artist.name}</Text>
-            </LinearGradient>
-          </Pressable>
-        ))}
+              {imageUrl ? (
+                <Image
+                  source={{ uri: imageUrl }}
+                  style={styles.artistPosterImage}
+                  contentFit="cover"
+                />
+              ) : (
+                <LinearGradient
+                  colors={artist.colors}
+                  style={styles.artistPosterGradient}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                />
+              )}
+              <View style={styles.artistPosterOverlay}>
+                <Text style={styles.artistPosterName}>{artist.name}</Text>
+              </View>
+            </Pressable>
+          );
+        })}
       </View>
     </ScrollView>
   );
@@ -407,10 +427,19 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     overflow: "hidden",
   },
+  artistPosterImage: {
+    flex: 1,
+  },
   artistPosterGradient: {
     flex: 1,
-    justifyContent: "flex-end",
+  },
+  artistPosterOverlay: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
     padding: 8,
+    backgroundColor: "rgba(0,0,0,0.45)",
   },
   artistPosterName: {
     fontSize: 11,

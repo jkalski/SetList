@@ -7,9 +7,9 @@ import {
   StyleSheet,
   TextInput,
 } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
+import { ArtistThumbnail } from "@/components/ui/ArtistThumbnail";
 
 const CATEGORIES = ["All", "Artists", "Festivals", "Venues", "Users"];
 
@@ -75,12 +75,9 @@ export default function SearchScreen() {
           style={styles.result}
           onPress={() => router.push(`/artist/${artist.slug}`)}
         >
-          <LinearGradient
-            colors={artist.colors}
-            style={styles.resultThumb}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-          />
+          <View style={styles.resultThumb}>
+            <ArtistThumbnail slug={artist.slug} colors={artist.colors} />
+          </View>
           <View style={styles.resultBody}>
             <Text style={styles.resultName}>{artist.name}</Text>
             <Text style={styles.resultMeta}>{artist.meta}</Text>
@@ -94,17 +91,9 @@ export default function SearchScreen() {
       {FESTIVALS.map((fest) => (
         <Pressable
           key={fest.id}
-          style={styles.result}
+          style={styles.festResult}
           onPress={() => router.push(`/artist/${fest.slug}`)}
         >
-          <LinearGradient
-            colors={fest.colors}
-            style={[styles.resultThumb, styles.resultThumbFest]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-          >
-            <Text style={styles.festEmoji}>{fest.emoji}</Text>
-          </LinearGradient>
           <View style={styles.resultBody}>
             <Text style={styles.resultName}>{fest.name}</Text>
             <Text style={styles.resultMeta}>{fest.meta}</Text>
@@ -275,13 +264,11 @@ const styles = StyleSheet.create({
     height: 52,
     borderRadius: 12,
     flexShrink: 0,
+    overflow: "hidden",
   },
   resultThumbFest: {
     alignItems: "center",
     justifyContent: "center",
-  },
-  festEmoji: {
-    fontSize: 22,
   },
   resultBody: {
     flex: 1,
@@ -317,5 +304,13 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: "#444",
     marginTop: 1,
+  },
+  festResult: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 20,
+    paddingVertical: 13,
+    borderBottomWidth: 0.5,
+    borderBottomColor: "rgba(255,255,255,0.08)",
   },
 });

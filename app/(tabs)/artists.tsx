@@ -2,6 +2,7 @@ import { View, Text, ScrollView, Pressable, StyleSheet } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
+import { ArtistThumbnail } from "@/components/ui/ArtistThumbnail";
 
 export default function ArtistsScreen() {
   const insets = useSafeAreaInsets();
@@ -34,12 +35,9 @@ export default function ArtistsScreen() {
           >
             {i + 1}
           </Text>
-          <LinearGradient
-            colors={artist.colors}
-            style={styles.leaderThumb}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-          />
+          <View style={styles.leaderThumb}>
+            <ArtistThumbnail slug={artist.slug} colors={artist.colors} />
+          </View>
           <View style={styles.leaderBody}>
             <Text style={styles.leaderName}>{artist.name}</Text>
             <Text style={styles.leaderMeta}>
@@ -66,16 +64,12 @@ export default function ArtistsScreen() {
             style={styles.trendCard}
             onPress={() => router.push(`/artist/${artist.slug}`)}
           >
-            <LinearGradient
-              colors={artist.colors}
-              style={styles.trendImg}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-            >
+            <View style={styles.trendImg}>
+              <ArtistThumbnail slug={artist.slug} colors={artist.colors} />
               <View style={styles.trendBadge}>
                 <Text style={styles.trendBadgeText}>{artist.trend}</Text>
               </View>
-            </LinearGradient>
+            </View>
             <Text style={styles.trendName}>{artist.name}</Text>
             <Text style={styles.trendSub}>
               {artist.rating} · {artist.genre}
@@ -118,7 +112,6 @@ export default function ArtistsScreen() {
             end={{ x: 1, y: 1 }}
           >
             <View style={styles.eventLeft}>
-              <Text style={styles.eventEmoji}>{event.emoji}</Text>
               <View>
                 <Text style={styles.eventName}>{event.name}</Text>
                 <Text style={styles.eventMeta}>
@@ -418,6 +411,7 @@ const styles = StyleSheet.create({
     height: 46,
     borderRadius: 10,
     flexShrink: 0,
+    overflow: "hidden",
   },
   leaderBody: {
     flex: 1,
@@ -460,11 +454,12 @@ const styles = StyleSheet.create({
     height: 136,
     borderRadius: 16,
     marginBottom: 9,
-    justifyContent: "flex-start",
-    alignItems: "flex-start",
-    padding: 8,
+    overflow: "hidden",
   },
   trendBadge: {
+    position: "absolute",
+    top: 8,
+    left: 8,
     backgroundColor: "rgba(0,0,0,0.5)",
     paddingHorizontal: 8,
     paddingVertical: 3,
